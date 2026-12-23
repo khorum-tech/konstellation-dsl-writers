@@ -1,0 +1,22 @@
+name: Create Release
+run-name: Create release by ${{ github.actor }}
+
+# Releases the version in VERSION on main (a trailing -SNAPSHOT is dropped). It creates no tag:
+# it checks that vX.Y.Z is new and starts release.yml on main with the version and commit.
+# release.yml publishes that commit and creates the vX.Y.Z tag and GitHub release only once
+# Maven Central serves it, so a cancelled or failed release leaves no tag behind.
+# The steps live in khorum-tech/public-cicd (release-create.yml, tag-after-publish).
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  create-release:
+    permissions:
+      contents: write
+      actions: write
+    uses: khorum-tech/public-cicd/.github/workflows/release-create.yml@a33e971510f57ddbf7d88eddbda1dd8026152e08 # public-cicd main (PR 13 merge)
+    with:
+      publish-workflow: release.yml
+      tag-after-publish: true
