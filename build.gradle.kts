@@ -47,7 +47,7 @@ val publishedModules = mapOf(
 )
 
 allprojects {
-    group = "org.khorum.oss.konstellation"
+    group = "org.khorum.oss"
     version = writersVersion
 
     repositories {
@@ -142,7 +142,8 @@ subprojects {
             )
         )
 
-        coordinates("org.khorum.oss.konstellation", project.name, project.version.toString())
+        // Artifacts go under org.khorum.oss, with konstellation in the name: konstellation-yaml-dsl-writer.
+        coordinates("org.khorum.oss", "konstellation-${project.name}", project.version.toString())
 
         // Central Portal upload. Needs the mavenCentralUsername / mavenCentralPassword Gradle
         // properties (a Portal user token). `publishToMavenCentral` uploads and leaves the

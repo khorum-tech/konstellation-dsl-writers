@@ -1,12 +1,12 @@
 # konstellation-dsl-writers
 
 Writers that turn objects built with a [Konstellation](https://github.com/khorum-tech/konstellation-dsl)
-DSL into standard text formats. Each format is its own library under `org.khorum.oss.konstellation`,
+DSL into standard text formats. Each format is its own library under `org.khorum.oss`,
 released together with one version.
 
 | Library | Format |
 |---|---|
-| `org.khorum.oss.konstellation:yaml-dsl-writer` | YAML |
+| `org.khorum.oss:konstellation-yaml-dsl-writer` | YAML |
 
 JSON, TOML, JSON Lines and others are planned as more modules in this repository.
 
@@ -14,7 +14,7 @@ JSON, TOML, JSON Lines and others are planned as more modules in this repository
 
 ```kotlin
 dependencies {
-    implementation("org.khorum.oss.konstellation:yaml-dsl-writer:0.1.0")
+    implementation("org.khorum.oss:konstellation-yaml-dsl-writer:0.1.0")
 }
 ```
 
