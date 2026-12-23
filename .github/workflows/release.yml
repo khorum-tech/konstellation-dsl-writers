@@ -112,10 +112,25 @@ jobs:
       bump-type: patch
       only-if-version: ${{ needs.verify-tag.outputs.version }}
 
+  # The Discord webhook is a khorum-tech organization secret, which this repository doesn't get
+  # yet. Notify only when the secret is set, so a missing webhook doesn't fail the run.
+  discord-configured:
+    name: Discord configured
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - id: check
+        env:
+          WEBHOOK: ${{ secrets.PUBLIC_RELEASE_DISCORD_WEBHOOK }}
+        run: |
+          if [ -n "$WEBHOOK" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; else echo "ready=false" >> "$GITHUB_OUTPUT"; fi
+
   notify-discord:
     name: Notify Discord
-    needs: [ verify-tag, publish, github-release, bump-version ]
-    if: always()
+    needs: [ verify-tag, publish, github-release, bump-version, discord-configured ]
+    if: always() && needs.discord-configured.outputs.ready == 'true'
     uses: khorum-tech/public-cicd/.github/workflows/notify-discord.yml@a33e971510f57ddbf7d88eddbda1dd8026152e08 # public-cicd main (PR 13 merge)
     with:
       runs-on: ubuntu-latest
