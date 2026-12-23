@@ -1,0 +1,18 @@
+# Dependabot opens no version-update pull requests here: dependency updates come in one pull
+# request when asked for. open-pull-requests-limit: 0 stops only version updates, so Dependabot
+# alerts still report vulnerabilities, and the weekly security scan reports them too.
+# Gradle versions come from gradle/libs.versions.toml.
+version: 2
+
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0

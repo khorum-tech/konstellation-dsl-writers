@@ -1,0 +1,87 @@
+name: PR Tests
+run-name: PR Tests by ${{ github.actor }}
+
+on:
+  pull_request:
+    branches:
+      - 'main'
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build-check:
+    uses: khorum-tech/public-cicd/.github/workflows/gradle-build.yml@a33e971510f57ddbf7d88eddbda1dd8026152e08 # public-cicd main (PR 13 merge)
+    with:
+      java-version: '21'
+
+  detekt-check:
+    needs: build-check
+    uses: khorum-tech/public-cicd/.github/workflows/gradle-detekt.yml@a33e971510f57ddbf7d88eddbda1dd8026152e08 # public-cicd main (PR 13 merge)
+    with:
+      java-version: '21'
+
+  unit-tests:
+    needs: build-check
+    uses: khorum-tech/public-cicd/.github/workflows/gradle-unit-tests.yml@a33e971510f57ddbf7d88eddbda1dd8026152e08 # public-cicd main (PR 13 merge)
+    permissions:
+      contents: read
+      pull-requests: write
+    with:
+      java-version: '21'
+      coverage-enabled: true
+      min-coverage-overall: 40
+
+  coverage:
+    name: Coverage Upload
+    needs: unit-tests
+    uses: khorum-tech/public-cicd/.github/workflows/gradle-coverage-upload.yml@a33e971510f57ddbf7d88eddbda1dd8026152e08 # public-cicd main (PR 13 merge)
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+
+  maven-dry-run:
+    name: Maven Central dry run
+    needs: build-check
+    permissions:
+      contents: read
+    uses: khorum-tech/public-cicd/.github/workflows/gradle-maven-central-publish.yml@a33e971510f57ddbf7d88eddbda1dd8026152e08 # public-cicd main (PR 13 merge)
+    with:
+      mode: dry-run
+
+  # The Discord webhook is a khorum-tech organization secret, which this repository doesn't get
+  # yet. Notify only when the secret is set, so a missing webhook doesn't fail the run.
+  discord-configured:
+    name: Discord configured
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - id: check
+        env:
+          WEBHOOK: ${{ secrets.PUBLIC_PR_DISCORD_WEBHOOK }}
+        run: |
+          if [ -n "$WEBHOOK" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; else echo "ready=false" >> "$GITHUB_OUTPUT"; fi
+
+  notify-discord:
+    name: Notify Discord
+    needs:
+      - build-check
+      - unit-tests
+      - detekt-check
+      - coverage
+      - discord-configured
+    if: always() && needs.discord-configured.outputs.ready == 'true'
+    uses: khorum-tech/public-cicd/.github/workflows/notify-discord.yml@a33e971510f57ddbf7d88eddbda1dd8026152e08 # public-cicd main (PR 13 merge)
+    with:
+      runs-on: ubuntu-latest
+      workflow_name: ${{ github.workflow }}
+      build_result: ${{ needs.build-check.result }}
+      test_result: ${{ needs.unit-tests.result }}
+      detekt_result: ${{ needs.detekt-check.result }}
+      pr_title: ${{ github.event.pull_request.title }}
+      pr_number: ${{ github.event.pull_request.number }}
+    secrets:
+      DISCORD_WEBHOOK_URL: ${{ secrets.PUBLIC_PR_DISCORD_WEBHOOK }}
