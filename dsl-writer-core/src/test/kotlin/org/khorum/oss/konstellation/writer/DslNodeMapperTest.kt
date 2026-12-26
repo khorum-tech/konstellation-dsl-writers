@@ -43,6 +43,26 @@ class DslNodeMapperTest {
 
     class Node(val name: String, var next: Node? = null)
 
+    object StepSchema {
+        object CheckChanges {
+            const val ID = "check-changes"
+
+            object Outputs {
+                const val CHANGED = "steps.check-changes.outputs.changed"
+
+                @JvmField
+                val changedFiles = "steps.$ID.outputs.changed-files"
+                val plain = "plain"
+            }
+        }
+    }
+
+    data class Holds(val outputs: StepSchema.CheckChanges.Outputs)
+
+    companion object {
+        const val COMPANION_CONST = "companion"
+    }
+
     data class Holder(val items: MutableList<Any?>)
 
     @Test
@@ -190,6 +210,19 @@ class DslNodeMapperTest {
         val plain = Plain()
         assertEquals(MapNode("alpha" to NumberNode(1), "beta" to NumberNode(2)), mapper.toNode(plain))
         assertEquals(3, plain.gamma())
+    }
+
+    @Test
+    fun `objects with const and JvmField properties are read`() {
+        val expected = MapNode(
+            "CHANGED" to StringNode("steps.check-changes.outputs.changed"),
+            "changedFiles" to StringNode("steps.check-changes.outputs.changed-files"),
+            "plain" to StringNode("plain"),
+        )
+        assertEquals(expected, mapper.toNode(StepSchema.CheckChanges.Outputs))
+        assertEquals(MapNode("outputs" to expected), mapper.toNode(Holds(StepSchema.CheckChanges.Outputs)))
+        assertEquals(MapNode("ID" to StringNode("check-changes")), mapper.toNode(StepSchema.CheckChanges))
+        assertEquals(MapNode("COMPANION_CONST" to StringNode(COMPANION_CONST)), mapper.toNode(Companion))
     }
 
     @Test
